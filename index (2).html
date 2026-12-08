@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghi Chú Cá Nhân - Keep Clone</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        // Cấu hình Tailwind cho Dark Mode và Font
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+
+        /* Bố cục Masonry (Dạng lưới xếp gạch) */
+        .masonry-grid {
+            column-count: 1;
+            column-gap: 1rem;
+        }
+        @media (min-width: 640px) {
+            .masonry-grid { column-count: 2; }
+        }
+        @media (min-width: 1024px) {
+            .masonry-grid { column-count: 3; }
+        }
+        @media (min-width: 1280px) {
+            .masonry-grid { column-count: 4; }
+        }
+
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 1rem;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+
+        /* Bố cục Danh sách (List view) */
+        .list-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-width: 650px;
+            margin: 0 auto;
+        }
+        .list-grid .masonry-item {
+            margin-bottom: 0;
+            width: 100%;
+        }
+
+        /* Hiệu ứng ẩn hiện thanh công cụ trên thẻ ghi chú */
+        .note-card .note-actions {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .note-card:hover .note-actions,
+        .note-card:focus-within .note-actions {
+            opacity: 1;
+        }
+        /* Luôn hiện nút trên thiết bị cảm ứng */
+        @media (hover: none) {
+            .note-card .note-actions {
+                opacity: 1;
+            }
+        }
+
+        /* Màu sắc ghi chú - Light Mode & Dark Mode */
+        /* Default */
+        .note-color-default { background-color: #ffffff; border-color: #e5e7eb; }
+        .dark .note-color-default { background-color: #202124; border-color: #3c4043; }
+        
+        /* Coral (Đỏ san hô) */
+        .note-color-coral { background-color: #faafa8; border-color: #faafa8; }
+        .dark .note-color-coral { background-color: #77172e; border-color: #77172e; }
+
+        /* Peach (Cam đào) */
+        .note-color-peach { background-color: #f39f76; border-color: #f39f76; }
+        .dark .note-color-peach { background-color: #692b17; border-color: #692b17; }
+
+        /* Sand (Vàng cát) */
+        .note-color-sand { background-color: #fff8b8; border-color: #fff8b8; }
+        .dark .note-color-sand { background-color: #7c4a03; border-color: #7c4a03; }
+
+        /* Mint (Xanh bạc hà) */
+        .note-color-mint { background-color: #e2f6d3; border-color: #e2f6d3; }
+        .dark .note-color-mint { background-color: #264d3b; border-color: #264d3b; }
+
+        /* Sage (Xanh ngọc) */
+        .note-color-sage { background-color: #b4ddd3; border-color: #b4ddd3; }
+        .dark .note-color-sage { background-color: #0c625d; border-color: #0c625d; }
+
+        /* Fog (Xanh dương nhạt) */
+        .note-color-fog { background-color: #d4e4ed; border-color: #d4e4ed; }
+        .dark .note-color-fog { background-color: #256377; border-color: #256377; }
+
+        /* Dusk (Tím oải hương) */
+        .note-color-dusk { background-color: #d3bfdb; border-color: #d3bfdb; }
+        .dark .note-color-dusk { background-color: #472e5b; border-color: #472e5b; }
+
+        /* Blossom (Hồng phấn) */
+        .note-color-blossom { background-color: #f6e2dd; border-color: #f6e2dd; }
+        .dark .note-color-blossom { background-color: #6c394f; border-color: #6c394f; }
+
+        /* Clay (Nâu đất) */
+        .note-color-clay { background-color: #e9e3d4; border-color: #e9e3d4; }
+        .dark .note-color-clay { background-color: #4b443a; border-color: #4b443a; }
+
+        /* Chalk (Xám nhạt) */
+        .note-color-chalk { background-color: #efeff1; border-color: #efeff1; }
+        .dark .note-color-chalk { background-color: #232427; border-color: #232427; }
+
+        /* Tự động co giãn textarea */
+        textarea {
+            resize: none;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-[#202124] text-gray-800 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- HEADER / THANH ĐIỀU HƯỚNG TRÊN CÙNG -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#202124]/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+        <!-- Trái: Nút Menu + Logo -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button id="toggleSidebarBtn" class="p-3 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition" title="Menu chính">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+            <div class="flex items-center gap-2 cursor-pointer" onclick="setFilter('notes')">
+                <div class="w-9 h-9 bg-amber-400 rounded-lg flex items-center justify-center shadow-sm">
+                    <i class="fa-regular fa-lightbulb text-white text-xl"></i>
+                </div>
+                <span id="headerTitle" class="text-xl font-semibold tracking-tight text-gray-700 dark:text-gray-200 hidden sm:inline">Ghi Chú</span>
+            </div>
+        </div>
+
+        <!-- Giữa: Thanh Tìm Kiếm -->
+        <div class="flex-1 max-w-2xl mx-2">
+            <div class="relative flex items-center w-full h-11 rounded-lg bg-gray-100 dark:bg-[#303134] focus-within:bg-white dark:focus-within:bg-[#303134] focus-within:shadow-md border border-transparent focus-within:border-gray-200 dark:focus-within:border-gray-600 transition">
+                <div class="pl-4 pr-3 text-gray-500 dark:text-gray-400">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <input type="text" id="searchInput" placeholder="Tìm kiếm ghi chú, nhãn..." class="w-full h-full bg-transparent outline-none text-sm sm:text-base text-gray-800 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400">
+                <button id="clearSearchBtn" class="hidden pr-3 pl-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" title="Xóa tìm kiếm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Phải: Các công cụ tiện ích -->
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            <!-- Chuyển chế độ Lưới / Danh sách -->
+            <button id="toggleViewBtn" class="p-2.5 sm:p-3 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition" title="Chế độ xem danh sách">
+                <i id="viewIcon" class="fa-solid fa-list text-lg"></i>
+            </button>
+            
+            <!-- Chuyển chế độ Sáng / Tối -->
+            <button id="toggleThemeBtn" class="p-2.5 sm:p-3 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition" title="Chuyển giao diện Sáng/Tối">
+                <i id="themeIcon" class="fa-solid fa-moon text-lg"></i>
+            </button>
+
+            <!-- Menu Sao lưu JSON -->
+            <div class="relative">
+                <button id="backupMenuBtn" class="p-2.5 sm:p-3 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition" title="Sao lưu & Khôi phục dữ liệu">
+                    <i class="fa-solid fa-database text-lg"></i>
+                </button>
+                <div id="backupDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-[#2d2e30] rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50">
+                    <div class="px-4 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Dữ liệu cá nhân</div>
+                    <button onclick="exportData()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3">
+                        <i class="fa-solid fa-download text-blue-500 w-4"></i> Xuất file JSON
+                    </button>
+                    <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 cursor-pointer">
+                        <i class="fa-solid fa-upload text-green-500 w-4"></i> Nhập file JSON
+                        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importData(event)">
+                    </label>
+                    <div class="border-t border-gray-200 dark:border-gray-700 my-1"></div>
+                    <button onclick="resetSampleData()" class="w-full text-left px-4 py-2.5 text-sm text-amber-600 dark:text-amber-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3">
+                        <i class="fa-solid fa-rotate-left w-4"></i> Khôi phục dữ liệu mẫu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT: SIDEBAR + NỘI DUNG CHÍNH -->
+    <div class="flex flex-1 relative">
+        
+        <!-- SIDEBAR BÊN TRÁI -->
+        <aside id="sidebar" class="fixed md:sticky top-[61px] left-0 z-20 h-[calc(100vh-61px)] w-64 bg-white dark:bg-[#202124] border-r md:border-r-0 border-gray-200 dark:border-gray-800 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out overflow-y-auto py-2 pr-3 select-none">
+            <nav class="space-y-1">
+                <button onclick="setFilter('notes')" data-filter="notes" class="nav-item w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium transition bg-amber-100/80 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200">
+                    <i class="fa-regular fa-lightbulb w-5 text-center text-base"></i>
+                    <span>Ghi chú</span>
+                </button>
+
+                <!-- Khu vực Nhãn động -->
+                <div id="sidebarLabelsList" class="space-y-1"></div>
+
+                <button onclick="openLabelModal()" class="w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                    <i class="fa-solid fa-pen w-5 text-center text-base"></i>
+                    <span>Chỉnh sửa nhãn</span>
+                </button>
+
+                <button onclick="setFilter('archive')" data-filter="archive" class="nav-item w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                    <i class="fa-solid fa-box-archive w-5 text-center text-base"></i>
+                    <span>Lưu trữ</span>
+                </button>
+
+                <button onclick="setFilter('trash')" data-filter="trash" class="nav-item w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                    <i class="fa-regular fa-trash-can w-5 text-center text-base"></i>
+                    <span>Thùng rác</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Nền mờ cho Sidebar trên Mobile -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-black/40 z-10 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+        <!-- KHU VỰC NỘI DUNG CHÍNH -->
+        <main class="flex-1 px-4 sm:px-8 py-6 max-w-7xl mx-auto w-full">
+            
+            <!-- Banner thông báo trong Thùng rác -->
+            <div id="trashBanner" class="hidden mb-6 p-3 rounded-xl bg-gray-100 dark:bg-[#2d2e30] flex flex-wrap items-center justify-center gap-4 text-sm text-gray-600 dark:text-gray-300">
+                <span>Các ghi chú trong Thùng rác sẽ được lưu giữ tại đây cho đến khi bạn xóa vĩnh viễn.</span>
+                <button onclick="emptyTrash()" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline px-2 py-1 rounded">
+                    Dọn sạch thùng rác
+                </button>
+            </div>
+
+            <!-- KHUNG TẠO GHI CHÚ MỚI (Chỉ hiện ở tab Ghi chú và Nhãn) -->
+            <div id="createNoteSection" class="max-w-xl mx-auto mb-8">
+                <!-- Trạng thái thu gọn -->
+                <div id="collapsedCreator" class="bg-white dark:bg-[#202124] border border-gray-200 dark:border-gray-600 rounded-xl shadow-sm hover:shadow-md transition px-4 py-3 flex items-center justify-between cursor-text">
+                    <span class="text-gray-500 dark:text-gray-400 font-medium text-sm sm:text-base flex-1" onclick="expandCreator(false)">Tạo ghi chú...</span>
+                    <div class="flex items-center gap-1">
+                        <button onclick="expandCreator(true)" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition" title="Danh sách kiểm tra mới">
+                            <i class="fa-regular fa-square-check text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Trạng thái mở rộng -->
+                <div id="expandedCreator" class="hidden note-color-default border rounded-xl shadow-lg transition-colors duration-200 overflow-visible">
+                    <div class="p-4 pb-2">
+                        <!-- Tiêu đề + Nút Ghim -->
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <input type="text" id="newNoteTitle" placeholder="Tiêu đề" class="w-full bg-transparent font-semibold text-base sm:text-lg outline-none placeholder-gray-500 dark:placeholder-gray-400">
+                            <button id="newNotePinBtn" onclick="toggleNewNotePin()" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 transition shrink-0" title="Ghim ghi chú">
+                                <i class="fa-solid fa-thumbtack"></i>
+                            </button>
+                        </div>
+
+                        <!-- Nội dung văn bản thường -->
+                        <div id="newNoteTextWrapper">
+                            <textarea id="newNoteContent" rows="2" placeholder="Tạo ghi chú..." oninput="autoResize(this)" class="w-full bg-transparent text-sm sm:text-base outline-none placeholder-gray-500 dark:placeholder-gray-400 leading-relaxed"></textarea>
+                        </div>
+
+                        <!-- Nội dung dạng Checklist -->
+                        <div id="newNoteChecklistWrapper" class="hidden space-y-2 mt-2">
+                            <div id="newChecklistItems" class="space-y-1.5"></div>
+                            <div class="flex items-center gap-2 pt-1 border-t border-black/10 dark:border-white/10 text-gray-500 dark:text-gray-400">
+                                <i class="fa-solid fa-plus text-xs ml-1"></i>
+                                <input type="text" id="newChecklistInput" placeholder="Mục danh sách..." class="w-full bg-transparent text-sm outline-none" onkeydown="handleNewChecklistKey(event)">
+                            </div>
+                        </div>
+
+                        <!-- Nhãn đã gắn cho ghi chú mới -->
+                        <div id="newNoteLabelsDisplay" class="flex flex-wrap gap-1.5 mt-3"></div>
+                    </div>
+
+                    <!-- Thanh công cụ dưới cùng của khung tạo ghi chú -->
+                    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1 relative">
+                            <!-- Chọn màu -->
+                            <div class="relative">
+                                <button type="button" onclick="togglePalette('creatorPalette')" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition" title="Tùy chọn màu nền">
+                                    <i class="fa-solid fa-palette"></i>
+                                </button>
+                                <div id="creatorPalette" class="hidden absolute left-0 bottom-full mb-2 p-2 bg-white dark:bg-[#2d2e30] rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 flex gap-1.5 z-40 flex-wrap w-64"></div>
+                            </div>
+
+                            <!-- Chuyển đổi Văn bản / Checklist -->
+                            <button type="button" onclick="toggleNewNoteType()" id="toggleTypeBtn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition" title="Chuyển sang danh sách kiểm tra">
+                                <i class="fa-regular fa-square-check"></i>
+                            </button>
+
+                            <!-- Gắn nhãn -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleLabelPicker('creatorLabelPicker')" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition" title="Thêm nhãn">
+                                    <i class="fa-solid fa-tag"></i>
+                                </button>
+                                <div id="creatorLabelPicker" class="hidden absolute left-0 bottom-full mb-2 w-52 bg-white dark:bg-[#2d2e30] rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-2 z-40"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="closeAndSaveNewNote()" class="px-4 py-1.5 rounded-lg font-medium text-sm hover:bg-black/5 dark:hover:bg-white/10 transition">
+                                Đóng & Lưu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KHU VỰC HIỂN THỊ DANH SÁCH GHI CHÚ -->
+            <div id="notesContainer" class="space-y-8">
+                <!-- Khu vực Được ghim -->
+                <div id="pinnedSection" class="hidden">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 pl-1">Được ghim</h2>
+                    <div id="pinnedGrid" class="masonry-grid"></div>
+                </div>
+
+                <!-- Khu vực Khác -->
+                <div id="othersSection">
+                    <h2 id="othersHeading" class="hidden text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 pl-1">Khác</h2>
+                    <div id="othersGrid" class="masonry-grid"></div>
+                </div>
+
+                <!-- Trạng thái trống -->
+                <div id="emptyState" class="hidden flex flex-col items-center justify-center py-20 text-center text-gray-400 dark:text-gray-500">
+                    <i id="emptyIcon" class="fa-regular fa-lightbulb text-6xl mb-4 opacity-40"></i>
+                    <p id="emptyText" class="text-lg font-medium">Các ghi chú bạn thêm sẽ xuất hiện ở đây</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL CHỈNH SỬA GHI CHÚ CHI TIẾT -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="handleModalBackdropClick(event)">
+        <div id="editModalCard" class="note-color-default w-full max-w-xl rounded-2xl shadow-2xl border transition-colors duration-200 flex flex-col max-h-[90vh]">
+            <!-- Phần nội dung cuộn được -->
+            <div class="p-5 overflow-y-auto flex-1">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <input type="text" id="editTitle" placeholder="Tiêu đề" class="w-full bg-transparent font-semibold text-lg sm:text-xl outline-none placeholder-gray-500 dark:placeholder-gray-400">
+                    <button id="editPinBtn" onclick="toggleEditPin()" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 transition shrink-0" title="Ghim ghi chú">
+                        <i class="fa-solid fa-thumbtack"></i>
+                    </button>
+                </div>
+
+                <!-- Văn bản thường -->
+                <div id="editTextWrapper">
+                    <textarea id="editContent" rows="4" placeholder="Nội dung ghi chú..." oninput="autoResize(this)" class="w-full bg-transparent text-sm sm:text-base outline-none placeholder-gray-500 dark:placeholder-gray-400 leading-relaxed"></textarea>
+                </div>
+
+                <!-- Danh sách kiểm tra -->
+                <div id="editChecklistWrapper" class="hidden space-y-2 mt-2">
+                    <div id="editChecklistItems" class="space-y-1.5"></div>
+                    <div class="flex items-center gap-2 pt-1.5 border-t border-black/10 dark:border-white/10 text-gray-500 dark:text-gray-400">
+                        <i class="fa-solid fa-plus text-xs ml-1"></i>
+                        <input type="text" id="editChecklistInput" placeholder="Thêm mục mới..." class="w-full bg-transparent text-sm outline-none" onkeydown="handleEditChecklistKey(event)">
+                    </div>
+                </div>
+
+                <!-- Nhãn của ghi chú đang sửa -->
+                <div id="editLabelsDisplay" class="flex flex-wrap gap-1.5 mt-4"></div>
+
+                <!-- Thời gian cập nhật -->
+                <div id="editTimestamp" class="text-[11px] text-gray-500 dark:text-gray-400 text-right mt-3"></div>
+            </div>
+
+            <!-- Thanh công cụ Modal -->
+            <div class="px-4 py-2.5 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 bg-black/[0.02] dark:bg-white/[0.02] rounded-b-2xl">
+                <div class="flex items-center gap-1 relative">
+                    <!-- Màu sắc -->
+                    <div class="relative">
+                        <button type="button" onclick="togglePalette('editPalette')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 transition" title="Đổi màu">
+                            <i class="fa-solid fa-palette"></i>
+                        </button>
+                        <div id="editPalette" class="hidden absolute left-0 bottom-full mb-2 p-2 bg-white dark:bg-[#2d2e30] rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 flex gap-1.5 z-50 flex-wrap w-64"></div>
+                    </div>
+
+                    <!-- Chuyển đổi loại ghi chú -->
+                    <button type="button" onclick="toggleEditNoteType()" id="editToggleTypeBtn" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 transition" title="Chuyển đổi danh sách kiểm tra">
+                        <i class="fa-regular fa-square-check"></i>
+                    </button>
+
+                    <!-- Gắn nhãn -->
+                    <div class="relative">
+                        <button type="button" onclick="toggleLabelPicker('editLabelPicker')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 transition" title="Quản lý nhãn">
+                            <i class="fa-solid fa-tag"></i>
+                        </button>
+                        <div id="editLabelPicker" class="hidden absolute left-0 bottom-full mb-2 w-52 bg-white dark:bg-[#2d2e30] rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-2 z-50"></div>
+                    </div>
+
+                    <!-- Lưu trữ -->
+                    <button type="button" onclick="archiveFromModal()" id="editArchiveBtn" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 transition" title="Lưu trữ">
+                        <i class="fa-solid fa-box-archive"></i>
+                    </button>
+
+                    <!-- Nhân bản -->
+                    <button type="button" onclick="duplicateFromModal()" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 transition" title="Tạo bản sao">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+
+                    <!-- Xóa -->
+                    <button type="button" onclick="trashFromModal()" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 transition" title="Chuyển vào thùng rác">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+
+                <button type="button" onclick="saveAndCloseEditModal()" class="px-5 py-1.5 rounded-lg font-medium text-sm bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition">
+                    Xong
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL QUẢN LÝ NHÃN (LABELS) -->
+    <div id="labelModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onclick="if(event.target===this) closeLabelModal()">
+        <div class="bg-white dark:bg-[#2d2e30] w-full max-w-xs rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="p-4">
+                <h3 class="font-semibold text-base mb-3">Chỉnh sửa nhãn</h3>
+                <!-- Tạo nhãn mới -->
+                <div class="flex items-center gap-2 border-b border-gray-200 dark:border-gray-600 pb-2 mb-3">
+                    <i class="fa-solid fa-plus text-gray-400 text-sm"></i>
+                    <input type="text" id="newLabelInput" placeholder="Tạo nhãn mới..." class="w-full bg-transparent text-sm outline-none" onkeydown="if(event.key==='Enter') addNewLabel()">
+                    <button onclick="addNewLabel()" class="text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 p-1.5 rounded-full transition" title="Thêm nhãn">
+                        <i class="fa-solid fa-check text-sm"></i>
+                    </button>
+                </div>
+                <!-- Danh sách nhãn hiện có -->
+                <div id="manageLabelsList" class="max-h-60 overflow-y-auto space-y-2"></div>
+            </div>
+            <div class="px-4 py-2.5 border-t border-gray-200 dark:border-gray-700 text-right">
+                <button onclick="closeLabelModal()" class="px-4 py-1.5 text-sm font-medium rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition">Xong</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO NHANH (Thay thế alert) -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- HỘP THOẠI XÁC NHẬN TÙY CHỈNH (Thay thế confirm) -->
+    <div id="confirmDialog" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#2d2e30] max-w-sm w-full rounded-2xl p-5 shadow-2xl border border-gray-200 dark:border-gray-700">
+            <h4 id="confirmTitle" class="font-semibold text-base mb-2">Xác nhận</h4>
+            <p id="confirmMessage" class="text-sm text-gray-600 dark:text-gray-300 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirmCancelBtn" class="px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition">Hủy</button>
+                <button id="confirmOkBtn" class="px-4 py-1.5 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CẤU HÌNH & TRẠNG THÁI ỨNG DỤNG
+        // ==========================================
+        const STORAGE_KEY = 'keep_clone_notes_v1';
+        const LABELS_KEY = 'keep_clone_labels_v1';
+        const THEME_KEY = 'keep_clone_theme_v1';
+        const VIEW_KEY = 'keep_clone_view_v1';
+
+        // Bảng 11 màu chuẩn Google Keep
+        const NOTE_COLORS = [
+            { id: 'default', name: 'Mặc định', hexLight: '#ffffff', hexDark: '#202124' },
+            { id: 'coral',   name: 'Đỏ san hô', hexLight: '#faafa8', hexDark: '#77172e' },
+            { id: 'peach',   name: 'Cam đào', hexLight: '#f39f76', hexDark: '#692b17' },
+            { id: 'sand',    name: 'Vàng cát', hexLight: '#fff8b8', hexDark: '#7c4a03' },
+            { id: 'mint',    name: 'Xanh bạc hà', hexLight: '#e2f6d3', hexDark: '#264d3b' },
+            { id: 'sage',    name: 'Xanh ngọc', hexLight: '#b4ddd3', hexDark: '#0c625d' },
+            { id: 'fog',     name: 'Xanh dương nhạt', hexLight: '#d4e4ed', hexDark: '#256377' },
+            { id: 'dusk',    name: 'Tím oải hương', hexLight: '#d3bfdb', hexDark: '#472e5b' },
+            { id: 'blossom', name: 'Hồng phấn', hexLight: '#f6e2dd', hexDark: '#6c394f' },
+            { id: 'clay',    name: 'Nâu đất', hexLight: '#e9e3d4', hexDark: '#4b443a' },
+            { id: 'chalk',   name: 'Xám nhạt', hexLight: '#efeff1', hexDark: '#232427' }
+        ];
+
+        // Dữ liệu mẫu tiếng Việt khởi tạo lần đầu
+        const SAMPLE_LABELS = ['Công việc', 'Cá nhân', 'Ý tưởng', 'Mua sắm'];
+        const SAMPLE_NOTES = [
+            {
+                id: 'note-sample-1',
+                title: '📌 Hướng dẫn sử dụng nhanh',
+                type: 'text',
+                content: 'Chào mừng bạn đến với ứng dụng Ghi Chú Cá Nhân!\n\n• Nhấp vào thẻ ghi chú bất kỳ để chỉnh sửa chi tiết.\n• Dùng biểu tượng Bảng màu để phân loại trực quan.\n• Ghim những ghi chú quan trọng lên đầu trang.\n• Dữ liệu được lưu tự động trên trình duyệt và có thể xuất ra file JSON để sao lưu.',
+                checklist: [],
+                color: 'sand',
+                isPinned: true,
+                isArchived: false,
+                isTrashed: false,
+                labels: ['Cá nhân'],
+                updatedAt: Date.now()
+            },
+            {
+                id: 'note-sample-2',
+                title: '🛒 Danh sách việc cần làm & Mua sắm',
+                type: 'checklist',
+                content: '',
+                checklist: [
+                    { id: 'c1', text: 'Hoàn thành báo cáo tuần trước 17h', done: true },
+                    { id: 'c2', text: 'Mua cà phê nguyên chất & sữa tươi', done: false },
+                    { id: 'c3', text: 'Đọc 20 trang sách buổi tối', done: false },
+                    { id: 'c4', text: 'Gọi điện hỏi thăm gia đình', done: false }
+                ],
+                color: 'mint',
+                isPinned: true,
+                isArchived: false,
+                isTrashed: false,
+                labels: ['Cá nhân', 'Mua sắm'],
+                updatedAt: Date.now() - 3600000
+            },
+            {
+                id: 'note-sample-3',
+                title: '💡 Ý tưởng dự án Web App mới',
+                type: 'text',
+                content: 'Xây dựng ứng dụng quản lý tài chính cá nhân tối giản:\n- Theo dõi thu chi theo ngày/tháng\n- Biểu đồ trực quan phân bổ ngân sách\n- Đặt mục tiêu tiết kiệm thông minh\n- Hỗ trợ chế độ tối (Dark mode) dịu mắt',
+                checklist: [],
+                color: 'fog',
+                isPinned: false,
+                isArchived: false,
+                isTrashed: false,
+                labels: ['Ý tưởng', 'Công việc'],
+                updatedAt: Date.now() - 7200000
+            },
+            {
+                id: 'note-sample-4',
+                title: '📅 Kế hoạch họp nhóm thứ 5',
+                type: 'checklist',
+                content: '',
+                checklist: [
+                    { id: 'c5', text: 'Tổng hợp tiến độ Sprint hiện tại', done: true },
+                    { id: 'c6', text: 'Thống nhất giao diện người dùng (UI/UX)', done: false },
+                    { id: 'c7', text: 'Phân công nhiệm vụ cho tuần tới', done: false }
+                ],
+                color: 'dusk',
+                isPinned: false,
+                isArchived: false,
+                isTrashed: false,
+                labels: ['Công việc'],
+                updatedAt: Date.now() - 10800000
+            }
+        ];
+
+        // Biến trạng thái toàn cục
+        let notes = [];
+        let labels = [];
+        let currentFilter = 'notes'; // 'notes' | 'archive' | 'trash' | 'label:TênNhãn'
+        let searchQuery = '';
+        let viewMode = 'grid'; // 'grid' | 'list'
+
+        // Trạng thái khung tạo ghi chú mới
+        let newNoteState = {
+            type: 'text', // 'text' | 'checklist'
+            color: 'default',
+            isPinned: false,
+            labels: [],
+            checklist: []
+        };
+
+        // Trạng thái Modal đang chỉnh sửa
+        let editingNote = null;
+
+        // ==========================================
+        // 2. KHỞI TẠO & LƯU TRỮ DỮ LIỆU
+        // ==========================================
+        window.onload = function () {
+            loadFromStorage();
+            initTheme();
+            initViewMode();
+            renderPalettes();
+            renderSidebarLabels();
+            renderNotes();
+            setupGlobalEvents();
+        };
+
+        function loadFromStorage() {
+            try {
+                const savedNotes = localStorage.getItem(STORAGE_KEY);
+                const savedLabels = localStorage.getItem(LABELS_KEY);
+
+                if (savedNotes !== null) {
+                    notes = JSON.parse(savedNotes);
+                } else {
+                    notes = JSON.parse(JSON.stringify(SAMPLE_NOTES));
+                    saveNotes();
+                }
+
+                if (savedLabels !== null) {
+                    labels = JSON.parse(savedLabels);
+                } else {
+                    labels = [...SAMPLE_LABELS];
+                    saveLabels();
+                }
+            } catch (err) {
+                console.error('Lỗi đọc LocalStorage:', err);
+                notes = JSON.parse(JSON.stringify(SAMPLE_NOTES));
+                labels = [...SAMPLE_LABELS];
+            }
+        }
+
+        function saveNotes() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+            } catch (err) {
+                showToast('Không thể lưu dữ liệu vào trình duyệt!', 'error');
+            }
+        }
+
+        function saveLabels() {
+            try {
+                localStorage.setItem(LABELS_KEY, JSON.stringify(labels));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // ==========================================
+        // 3. GIAO DIỆN SÁNG/TỐI & CHẾ ĐỘ XEM
+        // ==========================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+            applyTheme(isDark);
+        }
+
+        function applyTheme(isDark) {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (isDark) {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun text-lg text-amber-400';
+            } else {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-moon text-lg';
+            }
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            renderPalettes(); // Cập nhật màu nút chọn bảng màu theo theme
+        }
+
+        document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+            const isDark = !document.documentElement.classList.contains('dark');
+            applyTheme(isDark);
+        });
+
+        function initViewMode() {
+            const savedView = localStorage.getItem(VIEW_KEY) || 'grid';
+            applyViewMode(savedView);
+        }
+
+        function applyViewMode(mode) {
+            viewMode = mode;
+            const pinnedGrid = document.getElementById('pinnedGrid');
+            const othersGrid = document.getElementById('othersGrid');
+            const icon = document.getElementById('viewIcon');
+            const btn = document.getElementById('toggleViewBtn');
+
+            if (mode === 'list') {
+                pinnedGrid.className = 'list-grid';
+                othersGrid.className = 'list-grid';
+                icon.className = 'fa-solid fa-table-cells-large text-lg';
+                btn.title = 'Chế độ xem lưới';
+            } else {
+                pinnedGrid.className = 'masonry-grid';
+                othersGrid.className = 'masonry-grid';
+                icon.className = 'fa-solid fa-list text-lg';
+                btn.title = 'Chế độ xem danh sách';
+            }
+            localStorage.setItem(VIEW_KEY, mode);
+        }
+
+        document.getElementById('toggleViewBtn').addEventListener('click', () => {
+            applyViewMode(viewMode === 'grid' ? 'list' : 'grid');
+        });
+
+        // Sidebar Mobile
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+        document.getElementById('toggleSidebarBtn').addEventListener('click', toggleSidebar);
+
+        // ==========================================
+        // 4. BẢNG MÀU & POPUP TIỆN ÍCH
+        // ==========================================
+        function renderPalettes() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const creatorPalette = document.getElementById('creatorPalette');
+            const editPalette = document.getElementById('editPalette');
+
+            const buildHTML = (target) => NOTE_COLORS.map(c => {
+                const bg = isDark ? c.hexDark : c.hexLight;
+                const border = c.id === 'default' ? 'border-gray-300 dark:border-gray-500' : 'border-transparent';
+                return `
+                    <button type="button" onclick="selectNoteColor('${target}', '${c.id}')" title="${c.name}"
+                        style="background-color: ${bg}"
+                        class="w-7 h-7 rounded-full border ${border} hover:scale-110 transition flex items-center justify-center shadow-sm">
+                        ${c.id === 'default' ? '<i class="fa-solid fa-droplet-slash text-[10px] text-gray-400"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            creatorPalette.innerHTML = buildHTML('creator');
+            editPalette.innerHTML = buildHTML('edit');
+        }
+
+        function togglePalette(id) {
+            closeAllPopups(id);
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function selectNoteColor(target, colorId) {
+            if (target === 'creator') {
+                newNoteState.color = colorId;
+                const box = document.getElementById('expandedCreator');
+                box.className = box.className.replace(/note-color-\w+/g, '') + ` note-color-${colorId}`;
+                document.getElementById('creatorPalette').classList.add('hidden');
+            } else if (target === 'edit' && editingNote) {
+                editingNote.color = colorId;
+                const card = document.getElementById('editModalCard');
+                card.className = card.className.replace(/note-color-\w+/g, '') + ` note-color-${colorId}`;
+                document.getElementById('editPalette').classList.add('hidden');
+            }
+        }
+
+        function closeAllPopups(exceptId = null) {
+            const popups = ['creatorPalette', 'editPalette', 'creatorLabelPicker', 'editLabelPicker', 'backupDropdown'];
+            popups.forEach(pid => {
+                if (pid !== exceptId) {
+                    const el = document.getElementById(pid);
+                    if (el) el.classList.add('hidden');
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. TẠO GHI CHÚ MỚI (CREATOR)
+        // ==========================================
+        function expandCreator(isChecklist = false) {
+            document.getElementById('collapsedCreator').classList.add('hidden');
+            document.getElementById('expandedCreator').classList.remove('hidden');
+            
+            // Nếu đang lọc theo một nhãn cụ thể, tự động gắn nhãn đó cho ghi chú mới
+            newNoteState = {
+                type: isChecklist ? 'checklist' : 'text',
+                color: 'default',
+                isPinned: false,
+                labels: currentFilter.startsWith('label:') ? [currentFilter.replace('label:', '')] : [],
+                checklist: []
+            };
+
+            const box = document.getElementById('expandedCreator');
+            box.className = box.className.replace(/note-color-\w+/g, '') + ' note-color-default';
+            document.getElementById('newNoteTitle').value = '';
+            document.getElementById('newNoteContent').value = '';
+            document.getElementById('newChecklistInput').value = '';
+            
+            updateNewNotePinUI();
+            updateNewNoteTypeUI();
+            renderNewChecklist();
+            renderNewNoteLabels();
+
+            if (isChecklist) {
+                document.getElementById('newChecklistInput').focus();
+            } else {
+                document.getElementById('newNoteContent').focus();
+            }
+        }
+
+        function toggleNewNotePin() {
+            newNoteState.isPinned = !newNoteState.isPinned;
+            updateNewNotePinUI();
+        }
+
+        function updateNewNotePinUI() {
+            const btn = document.getElementById('newNotePinBtn');
+            if (newNoteState.isPinned) {
+                btn.classList.add('text-amber-600', 'dark:text-amber-400', 'bg-black/5', 'dark:bg-white/10');
+                btn.classList.remove('text-gray-500', 'dark:text-gray-400');
+            } else {
+                btn.classList.remove('text-amber-600', 'dark:text-amber-400', 'bg-black/5', 'dark:bg-white/10');
+                btn.classList.add('text-gray-500', 'dark:text-gray-400');
+            }
+        }
+
+        function toggleNewNoteType() {
+            if (newNoteState.type === 'text') {
+                // Chuyển văn bản thành checklist
+                const text = document.getElementById('newNoteContent').value.trim();
+                newNoteState.checklist = text 
+                    ? text.split('\n').filter(l => l.trim()).map(l => ({ id: uid(), text: l.trim(), done: false }))
+                    : [];
+                newNoteState.type = 'checklist';
+            } else {
+                // Chuyển checklist thành văn bản
+                const text = newNoteState.checklist.map(i => i.text).join('\n');
+                document.getElementById('newNoteContent').value = text;
+                newNoteState.type = 'text';
+            }
+            updateNewNoteTypeUI();
+            renderNewChecklist();
+        }
+
+        function updateNewNoteTypeUI() {
+            const textWrap = document.getElementById('newNoteTextWrapper');
+            const checkWrap = document.getElementById('newNoteChecklistWrapper');
+            const btn = document.getElementById('toggleTypeBtn');
+
+            if (newNoteState.type === 'checklist') {
+                textWrap.classList.add('hidden');
+                checkWrap.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-align-left"></i>';
+                btn.title = 'Chuyển sang ghi chú văn bản';
+            } else {
+                textWrap.classList.remove('hidden');
+                checkWrap.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-regular fa-square-check"></i>';
+                btn.title = 'Chuyển sang danh sách kiểm tra';
+                autoResize(document.getElementById('newNoteContent'));
+            }
+        }
+
+        function handleNewChecklistKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const input = document.getElementById('newChecklistInput');
+                const val = input.value.trim();
+                if (val) {
+                    newNoteState.checklist.push({ id: uid(), text: val, done: false });
+                    input.value = '';
+                    renderNewChecklist();
+                }
+            }
+        }
+
+        function renderNewChecklist() {
+            const container = document.getElementById('newChecklistItems');
+            container.innerHTML = newNoteState.checklist.map((item, idx) => `
+                <div class="flex items-center gap-2 group">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleNewCheckItem(${idx})" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                    <input type="text" value="${escapeHtml(item.text)}" oninput="updateNewCheckText(${idx}, this.value)"
+                        class="flex-1 bg-transparent text-sm outline-none ${item.done ? 'line-through opacity-60' : ''}">
+                    <button type="button" onclick="removeNewCheckItem(${idx})" class="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-500 px-1 transition">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleNewCheckItem(idx) {
+            newNoteState.checklist[idx].done = !newNoteState.checklist[idx].done;
+            renderNewChecklist();
+        }
+        function updateNewCheckText(idx, val) {
+            newNoteState.checklist[idx].text = val;
+        }
+        function removeNewCheckItem(idx) {
+            newNoteState.checklist.splice(idx, 1);
+            renderNewChecklist();
+        }
+
+        function renderNewNoteLabels() {
+            const container = document.getElementById('newNoteLabelsDisplay');
+            container.innerHTML = newNoteState.labels.map(lbl => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10">
+                    ${escapeHtml(lbl)}
+                    <button type="button" onclick="toggleLabelOnNewNote('${escapeHtml(lbl)}')" class="hover:text-red-500 ml-0.5">
+                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function closeAndSaveNewNote() {
+            const title = document.getElementById('newNoteTitle').value.trim();
+            const content = document.getElementById('newNoteContent').value.trim();
+            const pendingCheck = document.getElementById('newChecklistInput').value.trim();
+
+            if (newNoteState.type === 'checklist' && pendingCheck) {
+                newNoteState.checklist.push({ id: uid(), text: pendingCheck, done: false });
+            }
+
+            const hasContent = title !== '' || 
+                (newNoteState.type === 'text' && content !== '') || 
+                (newNoteState.type === 'checklist' && newNoteState.checklist.length > 0);
+
+            if (hasContent) {
+                const newNote = {
+                    id: 'note-' + uid(),
+                    title: title,
+                    type: newNoteState.type,
+                    content: newNoteState.type === 'text' ? content : '',
+                    checklist: newNoteState.type === 'checklist' ? newNoteState.checklist : [],
+                    color: newNoteState.color,
+                    isPinned: newNoteState.isPinned,
+                    isArchived: false,
+                    isTrashed: false,
+                    labels: [...newNoteState.labels],
+                    updatedAt: Date.now()
+                };
+                notes.unshift(newNote);
+                saveNotes();
+                renderNotes();
+            }
+
+            // Thu gọn khung tạo
+            document.getElementById('expandedCreator').classList.add('hidden');
+            document.getElementById('collapsedCreator').classList.remove('hidden');
+            closeAllPopups();
+        }
+
+        // ==========================================
+        // 6. HIỂN THỊ & LỌC DANH SÁCH GHI CHÚ
+        // ==========================================
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            // Cập nhật trạng thái active trên Sidebar
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'nav-item w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium transition bg-amber-100/80 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200';
+                } else {
+                    btn.className = 'nav-item w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition';
+                }
+            });
+
+            // Cập nhật tiêu đề Header & ẩn/hiện khung tạo ghi chú
+            const headerTitle = document.getElementById('headerTitle');
+            const createSection = document.getElementById('createNoteSection');
+            const trashBanner = document.getElementById('trashBanner');
+
+            trashBanner.classList.add('hidden');
+            createSection.classList.remove('hidden');
+
+            if (filter === 'notes') {
+                headerTitle.textContent = 'Ghi Chú';
+            } else if (filter === 'archive') {
+                headerTitle.textContent = 'Lưu trữ';
+                createSection.classList.add('hidden');
+            } else if (filter === 'trash') {
+                headerTitle.textContent = 'Thùng rác';
+                createSection.classList.add('hidden');
+                trashBanner.classList.remove('hidden');
+            } else if (filter.startsWith('label:')) {
+                headerTitle.textContent = filter.replace('label:', '');
+            }
+
+            // Đóng sidebar trên mobile sau khi chọn
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebarBackdrop').classList.add('hidden');
+            }
+
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const query = searchQuery.toLowerCase().trim();
+
+            // Lọc theo danh mục
+            let filtered = notes.filter(note => {
+                if (currentFilter === 'notes') {
+                    return !note.isArchived && !note.isTrashed;
+                } else if (currentFilter === 'archive') {
+                    return note.isArchived && !note.isTrashed;
+                } else if (currentFilter === 'trash') {
+                    return note.isTrashed;
+                } else if (currentFilter.startsWith('label:')) {
+                    const targetLabel = currentFilter.replace('label:', '');
+                    return !note.isTrashed && note.labels.includes(targetLabel);
+                }
+                return true;
+            });
+
+            // Lọc theo từ khóa tìm kiếm
+            if (query) {
+                filtered = filtered.filter(note => {
+                    const matchTitle = note.title.toLowerCase().includes(query);
+                    const matchContent = note.type === 'text' && note.content.toLowerCase().includes(query);
+                    const matchCheck = note.type === 'checklist' && note.checklist.some(i => i.text.toLowerCase().includes(query));
+                    const matchLabel = note.labels.some(l => l.toLowerCase().includes(query));
+                    return matchTitle || matchContent || matchCheck || matchLabel;
+                });
+            }
+
+            const pinnedSection = document.getElementById('pinnedSection');
+            const pinnedGrid = document.getElementById('pinnedGrid');
+            const othersHeading = document.getElementById('othersHeading');
+            const othersGrid = document.getElementById('othersGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                pinnedSection.classList.add('hidden');
+                othersHeading.classList.add('hidden');
+                pinnedGrid.innerHTML = '';
+                othersGrid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                updateEmptyStateMessage(query);
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Phân tách Ghim và Khác (Chỉ áp dụng khi không ở trong Thùng rác hoặc Lưu trữ)
+            if (currentFilter === 'notes' || currentFilter.startsWith('label:')) {
+                const pinned = filtered.filter(n => n.isPinned);
+                const others = filtered.filter(n => !n.isPinned);
+
+                if (pinned.length > 0) {
+                    pinnedSection.classList.remove('hidden');
+                    pinnedGrid.innerHTML = pinned.map(createNoteCardHTML).join('');
+                    othersHeading.classList.toggle('hidden', others.length === 0);
+                } else {
+                    pinnedSection.classList.add('hidden');
+                    pinnedGrid.innerHTML = '';
+                    othersHeading.classList.add('hidden');
+                }
+                othersGrid.innerHTML = others.map(createNoteCardHTML).join('');
+            } else {
+                pinnedSection.classList.add('hidden');
+                othersHeading.classList.add('hidden');
+                othersGrid.innerHTML = filtered.map(createNoteCardHTML).join('');
+            }
+        }
+
+        function updateEmptyStateMessage(query) {
+            const icon = document.getElementById('emptyIcon');
+            const text = document.getElementById('emptyText');
+
+            if (query) {
+                icon.className = 'fa-solid fa-magnifying-glass text-6xl mb-4 opacity-40';
+                text.textContent = 'Không tìm thấy ghi chú nào khớp với từ khóa.';
+            } else if (currentFilter === 'archive') {
+                icon.className = 'fa-solid fa-box-archive text-6xl mb-4 opacity-40';
+                text.textContent = 'Các ghi chú được lưu trữ của bạn sẽ xuất hiện ở đây.';
+            } else if (currentFilter === 'trash') {
+                icon.className = 'fa-regular fa-trash-can text-6xl mb-4 opacity-40';
+                text.textContent = 'Không có ghi chú nào trong Thùng rác.';
+            } else if (currentFilter.startsWith('label:')) {
+                icon.className = 'fa-solid fa-tag text-6xl mb-4 opacity-40';
+                text.textContent = 'Không có ghi chú nào gắn nhãn này.';
+            } else {
+                icon.className = 'fa-regular fa-lightbulb text-6xl mb-4 opacity-40';
+                text.textContent = 'Các ghi chú bạn thêm sẽ xuất hiện ở đây.';
+            }
+        }
+
+        function createNoteCardHTML(note) {
+            const isTrashed = note.isTrashed;
+            
+            // Nội dung thẻ
+            let bodyHTML = '';
+            if (note.type === 'text') {
+                const escaped = escapeHtml(note.content);
+                bodyHTML = `<div class="text-sm whitespace-pre-wrap break-words leading-relaxed line-clamp-[12]">${escaped}</div>`;
+            } else {
+                const unchecked = note.checklist.filter(i => !i.done);
+                const checked = note.checklist.filter(i => i.done);
+                const displayItems = [...unchecked, ...checked].slice(0, 8);
+                const remainingCount = note.checklist.length - displayItems.length;
+
+                bodyHTML = `<div class="space-y-1.5">`;
+                displayItems.forEach(item => {
+                    bodyHTML += `
+                        <div class="flex items-start gap-2 text-sm" onclick="event.stopPropagation(); toggleCardCheckItem('${note.id}', '${item.id}')">
+                            <input type="checkbox" ${item.done ? 'checked' : ''} class="mt-1 w-3.5 h-3.5 rounded accent-amber-600 cursor-pointer shrink-0">
+                            <span class="break-words ${item.done ? 'line-through opacity-60' : ''}">${escapeHtml(item.text)}</span>
+                        </div>
+                    `;
+                });
+                if (remainingCount > 0) {
+                    bodyHTML += `<div class="text-xs text-gray-500 dark:text-gray-400 pt-1">+ ${remainingCount} mục khác...</div>`;
+                }
+                bodyHTML += `</div>`;
+            }
+
+            // Nhãn
+            const labelsHTML = note.labels.length > 0 ? `
+                <div class="flex flex-wrap gap-1 mt-3">
+                    ${note.labels.map(l => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-black/10 dark:bg-white/10 truncate max-w-[120px]">${escapeHtml(l)}</span>`).join('')}
+                </div>
+            ` : '';
+
+            // Nút hành động trên thẻ
+            let actionsHTML = '';
+            if (isTrashed) {
+                actionsHTML = `
+                    <button onclick="event.stopPropagation(); deleteForever('${note.id}')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-red-600 dark:text-red-400 transition" title="Xóa vĩnh viễn">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); restoreNote('${note.id}')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition" title="Khôi phục">
+                        <i class="fa-solid fa-trash-can-arrow-up text-xs"></i>
+                    </button>
+                `;
+            } else {
+                actionsHTML = `
+                    <button onclick="event.stopPropagation(); cycleCardColor('${note.id}')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition" title="Đổi màu nhanh">
+                        <i class="fa-solid fa-palette text-xs"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); toggleArchiveNote('${note.id}')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition" title="${note.isArchived ? 'Hủy lưu trữ' : 'Lưu trữ'}">
+                        <i class="fa-solid ${note.isArchived ? 'fa-box-open' : 'fa-box-archive'} text-xs"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); duplicateNote('${note.id}')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition" title="Tạo bản sao">
+                        <i class="fa-regular fa-copy text-xs"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); moveToTrash('${note.id}')" class="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition" title="Xóa">
+                        <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                `;
+            }
+
+            return `
+                <div onclick="openEditModal('${note.id}')" class="masonry-item note-card note-color-${note.color} border rounded-xl p-4 shadow-sm hover:shadow-md cursor-pointer relative group flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            ${note.title ? `<h3 class="font-semibold text-base break-words leading-snug">${escapeHtml(note.title)}</h3>` : '<span></span>'}
+                            ${!isTrashed ? `
+                                <button onclick="event.stopPropagation(); togglePinNote('${note.id}')" 
+                                    class="p-1.5 -mr-1.5 -mt-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition shrink-0 ${note.isPinned ? 'text-amber-600 dark:text-amber-400 opacity-100' : 'opacity-0 group-hover:opacity-100 text-gray-500'}"
+                                    title="${note.isPinned ? 'Bỏ ghim' : 'Ghim ghi chú'}">
+                                    <i class="fa-solid fa-thumbtack text-xs"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                        ${bodyHTML}
+                        ${labelsHTML}
+                    </div>
+                    <div class="note-actions flex items-center justify-end gap-0.5 mt-3 pt-1 -mb-1.5 -mr-1.5 text-gray-700 dark:text-gray-200">
+                        ${actionsHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 7. CÁC THAO TÁC TRỰC TIẾP TRÊN THẺ
+        // ==========================================
+        function toggleCardCheckItem(noteId, itemId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            const item = note.checklist.find(i => i.id === itemId);
+            if (item) {
+                item.done = !item.done;
+                note.updatedAt = Date.now();
+                saveNotes();
+                renderNotes();
+            }
+        }
+
+        function togglePinNote(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            note.isPinned = !note.isPinned;
+            if (note.isPinned) note.isArchived = false;
+            saveNotes();
+            renderNotes();
+            showToast(note.isPinned ? 'Đã ghim ghi chú' : 'Đã bỏ ghim ghi chú');
+        }
+
+        function cycleCardColor(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            const currentIdx = NOTE_COLORS.findIndex(c => c.id === note.color);
+            const nextIdx = (currentIdx + 1) % NOTE_COLORS.length;
+            note.color = NOTE_COLORS[nextIdx].id;
+            saveNotes();
+            renderNotes();
+        }
+
+        function toggleArchiveNote(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            note.isArchived = !note.isArchived;
+            if (note.isArchived) note.isPinned = false;
+            saveNotes();
+            renderNotes();
+            showToast(note.isArchived ? 'Đã lưu trữ ghi chú' : 'Đã hủy lưu trữ ghi chú');
+        }
+
+        function duplicateNote(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            const copy = JSON.parse(JSON.stringify(note));
+            copy.id = 'note-' + uid();
+            copy.title = copy.title ? `${copy.title} (Bản sao)` : '';
+            copy.updatedAt = Date.now();
+            notes.unshift(copy);
+            saveNotes();
+            renderNotes();
+            showToast('Đã tạo bản sao ghi chú');
+        }
+
+        function moveToTrash(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            note.isTrashed = true;
+            note.isPinned = false;
+            saveNotes();
+            renderNotes();
+            showToast('Đã chuyển ghi chú vào Thùng rác');
+        }
+
+        function restoreNote(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            note.isTrashed = false;
+            saveNotes();
+            renderNotes();
+            showToast('Đã khôi phục ghi chú');
+        }
+
+        function deleteForever(noteId) {
+            showConfirm('Xóa vĩnh viễn?', 'Ghi chú này sẽ bị xóa hoàn toàn và không thể khôi phục.', () => {
+                notes = notes.filter(n => n.id !== noteId);
+                saveNotes();
+                renderNotes();
+                showToast('Đã xóa vĩnh viễn ghi chú');
+            });
+        }
+
+        function emptyTrash() {
+            const trashCount = notes.filter(n => n.isTrashed).length;
+            if (trashCount === 0) return;
+            showConfirm('Dọn sạch thùng rác?', `Bạn có chắc muốn xóa vĩnh viễn ${trashCount} ghi chú trong thùng rác?`, () => {
+                notes = notes.filter(n => !n.isTrashed);
+                saveNotes();
+                renderNotes();
+                showToast('Đã dọn sạch thùng rác');
+            });
+        }
+
+        // ==========================================
+        // 8. MODAL CHỈNH SỬA GHI CHÚ CHI TIẾT
+        // ==========================================
+        function openEditModal(noteId) {
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+            if (note.isTrashed) {
+                showToast('Khôi phục ghi chú từ Thùng rác để chỉnh sửa');
+                return;
+            }
+
+            // Tạo bản sao làm việc tạm thời
+            editingNote = JSON.parse(JSON.stringify(note));
+
+            const modal = document.getElementById('editModal');
+            const card = document.getElementById('editModalCard');
+            card.className = card.className.replace(/note-color-\w+/g, '') + ` note-color-${editingNote.color}`;
+
+            document.getElementById('editTitle').value = editingNote.title;
+            document.getElementById('editContent').value = editingNote.content;
+            document.getElementById('editChecklistInput').value = '';
+            document.getElementById('editTimestamp').textContent = 'Cập nhật: ' + formatTime(editingNote.updatedAt);
+
+            updateEditPinUI();
+            updateEditTypeUI();
+            renderEditChecklist();
+            renderEditLabels();
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                if (editingNote.type === 'text') {
+                    autoResize(document.getElementById('editContent'));
+                }
+            }, 10);
+        }
+
+        function handleModalBackdropClick(e) {
+            if (e.target === document.getElementById('editModal')) {
+                saveAndCloseEditModal();
+            }
+        }
+
+        function toggleEditPin() {
+            if (!editingNote) return;
+            editingNote.isPinned = !editingNote.isPinned;
+            if (editingNote.isPinned) editingNote.isArchived = false;
+            updateEditPinUI();
+        }
+
+        function updateEditPinUI() {
+            const btn = document.getElementById('editPinBtn');
+            if (editingNote.isPinned) {
+                btn.classList.add('text-amber-600', 'dark:text-amber-400', 'bg-black/5', 'dark:bg-white/10');
+            } else {
+                btn.classList.remove('text-amber-600', 'dark:text-amber-400', 'bg-black/5', 'dark:bg-white/10');
+            }
+        }
+
+        function toggleEditNoteType() {
+            if (!editingNote) return;
+            if (editingNote.type === 'text') {
+                const text = document.getElementById('editContent').value.trim();
+                editingNote.checklist = text 
+                    ? text.split('\n').filter(l => l.trim()).map(l => ({ id: uid(), text: l.trim(), done: false }))
+                    : [];
+                editingNote.type = 'checklist';
+            } else {
+                const text = editingNote.checklist.map(i => i.text).join('\n');
+                document.getElementById('editContent').value = text;
+                editingNote.type = 'text';
+            }
+            updateEditTypeUI();
+            renderEditChecklist();
+        }
+
+        function updateEditTypeUI() {
+            const textWrap = document.getElementById('editTextWrapper');
+            const checkWrap = document.getElementById('editChecklistWrapper');
+            const btn = document.getElementById('editToggleTypeBtn');
+
+            if (editingNote.type === 'checklist') {
+                textWrap.classList.add('hidden');
+                checkWrap.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-align-left"></i>';
+                btn.title = 'Chuyển sang ghi chú văn bản';
+            } else {
+                textWrap.classList.remove('hidden');
+                checkWrap.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-regular fa-square-check"></i>';
+                btn.title = 'Chuyển sang danh sách kiểm tra';
+                autoResize(document.getElementById('editContent'));
+            }
+        }
+
+        function handleEditChecklistKey(e) {
+            if (e.key === 'Enter' && editingNote) {
+                e.preventDefault();
+                const input = document.getElementById('editChecklistInput');
+                const val = input.value.trim();
+                if (val) {
+                    editingNote.checklist.push({ id: uid(), text: val, done: false });
+                    input.value = '';
+                    renderEditChecklist();
+                }
+            }
+        }
+
+        function renderEditChecklist() {
+            const container = document.getElementById('editChecklistItems');
+            container.innerHTML = editingNote.checklist.map((item, idx) => `
+                <div class="flex items-center gap-2 group">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleEditCheckItem(${idx})" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                    <input type="text" value="${escapeHtml(item.text)}" oninput="updateEditCheckText(${idx}, this.value)"
+                        class="flex-1 bg-transparent text-sm sm:text-base outline-none ${item.done ? 'line-through opacity-60' : ''}">
+                    <button type="button" onclick="removeEditCheckItem(${idx})" class="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-500 px-1.5 transition">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleEditCheckItem(idx) {
+            editingNote.checklist[idx].done = !editingNote.checklist[idx].done;
+            renderEditChecklist();
+        }
+        function updateEditCheckText(idx, val) {
+            editingNote.checklist[idx].text = val;
+        }
+        function removeEditCheckItem(idx) {
+            editingNote.checklist.splice(idx, 1);
+            renderEditChecklist();
+        }
+
+        function renderEditLabels() {
+            const container = document.getElementById('editLabelsDisplay');
+            container.innerHTML = editingNote.labels.map(lbl => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10">
+                    ${escapeHtml(lbl)}
+                    <button type="button" onclick="toggleLabelOnEditNote('${escapeHtml(lbl)}')" class="hover:text-red-500 ml-0.5">
+                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function saveAndCloseEditModal() {
+            if (!editingNote) return;
+            editingNote.title = document.getElementById('editTitle').value.trim();
+            editingNote.content = document.getElementById('editContent').value.trim();
+            
+            const pendingCheck = document.getElementById('editChecklistInput').value.trim();
+            if (editingNote.type === 'checklist' && pendingCheck) {
+                editingNote.checklist.push({ id: uid(), text: pendingCheck, done: false });
+            }
+
+            editingNote.updatedAt = Date.now();
+
+            const idx = notes.findIndex(n => n.id === editingNote.id);
+            if (idx !== -1) {
+                notes[idx] = editingNote;
+                saveNotes();
+                renderNotes();
+            }
+
+            editingNote = null;
+            document.getElementById('editModal').classList.add('hidden');
+            closeAllPopups();
+        }
+
+        function archiveFromModal() {
+            if (!editingNote) return;
+            editingNote.isArchived = !editingNote.isArchived;
+            if (editingNote.isArchived) editingNote.isPinned = false;
+            saveAndCloseEditModal();
+            showToast(editingNote?.isArchived ? 'Đã lưu trữ ghi chú' : 'Đã cập nhật trạng thái lưu trữ');
+        }
+
+        function duplicateFromModal() {
+            if (!editingNote) return;
+            const id = editingNote.id;
+            saveAndCloseEditModal();
+            duplicateNote(id);
+        }
+
+        function trashFromModal() {
+            if (!editingNote) return;
+            const id = editingNote.id;
+            editingNote = null;
+            document.getElementById('editModal').classList.add('hidden');
+            moveToTrash(id);
+        }
+
+        // ==========================================
+        // 9. QUẢN LÝ & GẮN NHÃN (LABELS)
+        // ==========================================
+        function renderSidebarLabels() {
+            const container = document.getElementById('sidebarLabelsList');
+            container.innerHTML = labels.map(lbl => {
+                const filterKey = `label:${lbl}`;
+                const isActive = currentFilter === filterKey;
+                return `
+                    <button onclick="setFilter('${escapeHtml(filterKey)}')" data-filter="${escapeHtml(filterKey)}"
+                        class="nav-item w-full flex items-center gap-4 px-6 py-3 rounded-r-full text-sm font-medium transition ${isActive ? 'bg-amber-100/80 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'}">
+                        <i class="fa-solid fa-tag w-5 text-center text-base"></i>
+                        <span class="truncate">${escapeHtml(lbl)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleLabelPicker(pickerId) {
+            closeAllPopups(pickerId);
+            const picker = document.getElementById(pickerId);
+            const isHidden = picker.classList.contains('hidden');
+            if (isHidden) {
+                const activeLabels = pickerId === 'creatorLabelPicker' ? newNoteState.labels : (editingNote ? editingNote.labels : []);
+                const toggleFn = pickerId === 'creatorLabelPicker' ? 'toggleLabelOnNewNote' : 'toggleLabelOnEditNote';
+
+                if (labels.length === 0) {
+                    picker.innerHTML = `<div class="text-xs text-gray-500 p-2 text-center">Chưa có nhãn nào.<br><button onclick="openLabelModal()" class="text-blue-500 underline mt-1">Tạo nhãn mới</button></div>`;
+                } else {
+                    picker.innerHTML = `
+                        <div class="text-xs font-semibold text-gray-400 px-2 py-1">Gắn nhãn ghi chú</div>
+                        <div class="max-h-40 overflow-y-auto space-y-1 mt-1">
+                            ${labels.map(lbl => `
+                                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-sm">
+                                    <input type="checkbox" ${activeLabels.includes(lbl) ? 'checked' : ''} onchange="${toggleFn}('${escapeHtml(lbl)}')" class="rounded accent-amber-500">
+                                    <span class="truncate">${escapeHtml(lbl)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                picker.classList.remove('hidden');
+            } else {
+                picker.classList.add('hidden');
+            }
+        }
+
+        function toggleLabelOnNewNote(lbl) {
+            const idx = newNoteState.labels.indexOf(lbl);
+            if (idx === -1) newNoteState.labels.push(lbl);
+            else newNoteState.labels.splice(idx, 1);
+            renderNewNoteLabels();
+        }
+
+        function toggleLabelOnEditNote(lbl) {
+            if (!editingNote) return;
+            const idx = editingNote.labels.indexOf(lbl);
+            if (idx === -1) editingNote.labels.push(lbl);
+            else editingNote.labels.splice(idx, 1);
+            renderEditLabels();
+        }
+
+        function openLabelModal() {
+            closeAllPopups();
+            document.getElementById('newLabelInput').value = '';
+            renderManageLabelsList();
+            document.getElementById('labelModal').classList.remove('hidden');
+        }
+
+        function closeLabelModal() {
+            document.getElementById('labelModal').classList.add('hidden');
+            renderSidebarLabels();
+            renderNotes();
+        }
+
+        function renderManageLabelsList() {
+            const container = document.getElementById('manageLabelsList');
+            if (labels.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">Chưa có nhãn nào được tạo.</p>`;
+                return;
+            }
+            container.innerHTML = labels.map((lbl, idx) => `
+                <div class="flex items-center justify-between gap-2 py-1 px-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700/50 group">
+                    <div class="flex items-center gap-2.5 flex-1">
+                        <i class="fa-solid fa-tag text-gray-400 text-xs"></i>
+                        <input type="text" value="${escapeHtml(lbl)}" onchange="renameLabel(${idx}, this.value)" class="w-full bg-transparent text-sm outline-none focus:border-b border-blue-500">
+                    </div>
+                    <button onclick="deleteLabel(${idx})" class="text-gray-400 hover:text-red-500 p-1 transition" title="Xóa nhãn">
+                        <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addNewLabel() {
+            const input = document.getElementById('newLabelInput');
+            const val = input.value.trim();
+            if (!val) return;
+            if (labels.some(l => l.toLowerCase() === val.toLowerCase())) {
+                showToast('Nhãn này đã tồn tại!');
+                return;
+            }
+            labels.push(val);
+            saveLabels();
+            input.value = '';
+            renderManageLabelsList();
+            renderSidebarLabels();
+        }
+
+        function renameLabel(idx, newName) {
+            const trimmed = newName.trim();
+            const oldName = labels[idx];
+            if (!trimmed || trimmed === oldName) return;
+            labels[idx] = trimmed;
+            
+            // Cập nhật tên nhãn trong tất cả ghi chú
+            notes.forEach(n => {
+                const lIdx = n.labels.indexOf(oldName);
+                if (lIdx !== -1) n.labels[lIdx] = trimmed;
+            });
+            if (currentFilter === `label:${oldName}`) {
+                currentFilter = `label:${trimmed}`;
+                document.getElementById('headerTitle').textContent = trimmed;
+            }
+            saveLabels();
+            saveNotes();
+            renderSidebarLabels();
+        }
+
+        function deleteLabel(idx) {
+            const target = labels[idx];
+            labels.splice(idx, 1);
+            notes.forEach(n => {
+                n.labels = n.labels.filter(l => l !== target);
+            });
+            if (currentFilter === `label:${target}`) {
+                setFilter('notes');
+            }
+            saveLabels();
+            saveNotes();
+            renderManageLabelsList();
+            renderSidebarLabels();
+        }
+
+        // ==========================================
+        // 10. TÌM KIẾM & SAO LƯU DỮ LIỆU JSON
+        // ==========================================
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', searchQuery === '');
+            renderNotes();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            renderNotes();
+        });
+
+        document.getElementById('backupMenuBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllPopups('backupDropdown');
+            document.getElementById('backupDropdown').classList.toggle('hidden');
+        });
+
+        function exportData() {
+            closeAllPopups();
+            const payload = {
+                app: 'GhiChuCaNhan',
+                exportedAt: new Date().toISOString(),
+                labels: labels,
+                notes: notes
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sao-luu-ghi-chu-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file sao lưu JSON thành công');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.notes)) {
+                        notes = data.notes;
+                        if (Array.isArray(data.labels)) labels = data.labels;
+                        saveNotes();
+                        saveLabels();
+                        renderSidebarLabels();
+                        renderNotes();
+                        showToast(`Đã nhập thành công ${notes.length} ghi chú!`);
+                    } else {
+                        showToast('File JSON không đúng định dạng ứng dụng!', 'error');
+                    }
+                } catch (err) {
+                    showToast('Lỗi đọc file JSON!', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+            closeAllPopups();
+        }
+
+        function resetSampleData() {
+            closeAllPopups();
+            showConfirm('Khôi phục dữ liệu mẫu?', 'Dữ liệu hiện tại sẽ được thay thế bằng các ghi chú mẫu ban đầu.', () => {
+                notes = JSON.parse(JSON.stringify(SAMPLE_NOTES));
+                labels = [...SAMPLE_LABELS];
+                saveNotes();
+                saveLabels();
+                setFilter('notes');
+                renderSidebarLabels();
+                showToast('Đã khôi phục dữ liệu mẫu');
+            });
+        }
+
+        // ==========================================
+        // 11. SỰ KIỆN TOÀN CỤC & TIỆN ÍCH HỖ TRỢ
+        // ==========================================
+        function setupGlobalEvents() {
+            // Đóng popup khi click ra ngoài & tự động lưu khung tạo ghi chú mới
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.relative')) {
+                    closeAllPopups();
+                }
+
+                const creator = document.getElementById('createNoteSection');
+                const expanded = document.getElementById('expandedCreator');
+                const labelModal = document.getElementById('labelModal');
+                if (!expanded.classList.contains('hidden') && !creator.contains(e.target) && labelModal.classList.contains('hidden')) {
+                    closeAndSaveNewNote();
+                }
+            });
+
+            // Phím tắt ESC để đóng Modal
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (!document.getElementById('editModal').classList.contains('hidden')) {
+                        saveAndCloseEditModal();
+                    } else if (!document.getElementById('labelModal').classList.contains('hidden')) {
+                        closeLabelModal();
+                    } else if (!document.getElementById('expandedCreator').classList.contains('hidden')) {
+                        closeAndSaveNewNote();
+                    }
+                }
+            });
+        }
+
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 'px';
+        }
+
+        function uid() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatTime(ts) {
+            const d = new Date(ts);
+            return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' +
+                   d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0';
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            const dialog = document.getElementById('confirmDialog');
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            dialog.classList.remove('hidden');
+
+            const okBtn = document.getElementById('confirmOkBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+
+            const cleanup = () => {
+                dialog.classList.add('hidden');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        }
+    </script>
+</body>
+</html>
